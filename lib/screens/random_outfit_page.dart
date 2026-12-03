@@ -1,12 +1,16 @@
-// Random Outfit Page Outfit Checkie
+
 import 'dart:math';
 import 'package:flutter/material.dart';
+
+import '../models/favorite_outfit.dart';
+import '../services/favorite_store.dart';
 
 class RandomOutfitPage extends StatefulWidget {
   const RandomOutfitPage({super.key});
 
   @override
-  State<RandomOutfitPage> createState() => _RandomOutfitPageState();
+  State<RandomOutfitPage> createState() =>
+      _RandomOutfitPageState();
 }
 
 class _RandomOutfitPageState extends State<RandomOutfitPage> {
@@ -52,9 +56,34 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
   }
 
   void saveToFavorite() {
+    if (selectedTop == "-" ||
+        selectedBottom == "-" ||
+        selectedShoe == "-") {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Generate outfit terlebih dahulu sebelum menyimpan!",
+          ),
+        ),
+      );
+      return;
+    }
+
+    final outfit = FavoriteOutfit(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: "My Favorite Outfit",
+      clothes: [
+        selectedTop,
+        selectedBottom,
+        selectedShoe,
+      ],
+    );
+
+    FavoriteStore.add(outfit);
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text("Outfit berhasil disimpan ke Favorite"),
+        content: Text("Outfit berhasil disimpan ke Favorite!"),
       ),
     );
   }
