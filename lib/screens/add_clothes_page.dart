@@ -25,10 +25,20 @@ class _AddClothesPageState extends State<AddClothesPage> {
   final List<String> categories = [
     'Tops',
     'Bottoms',
-    'Outerwear',
+    'Dresses',
+    'Jackets',
     'Shoes',
-    'Accessories',
+    'Bags',
   ];
+
+  final Map<String, int> categoryIds = {
+    'Tops': 1,
+    'Bottoms': 2,
+    'Dresses': 3,
+    'Jackets': 4,
+    'Shoes': 5,
+    'Bags': 6,
+  };
 
   Future<void> pickImage(ImageSource source) async {
     final image = await picker.pickImage(source: source);
@@ -60,6 +70,7 @@ class _AddClothesPageState extends State<AddClothesPage> {
       name: nameController.text.trim(),
       category: selectedCategory,
       imagePath: selectedImage!.path,
+      categoryId: categoryIds[selectedCategory],
     );
 
     Navigator.pop(context, clothing);

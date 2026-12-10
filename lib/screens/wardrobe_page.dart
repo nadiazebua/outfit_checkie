@@ -1,4 +1,5 @@
-
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/clothing.dart';
 import 'add_clothes_page.dart';
@@ -19,9 +20,10 @@ class _WardrobePageState extends State<WardrobePage> {
     'All',
     'Tops',
     'Bottoms',
-    'Outerwear',
+    'Dresses',
+    'Jackets',
     'Shoes',
-    'Accessories',
+    'Bags',
   ];
 
   Future<void> addClothes() async {
@@ -100,7 +102,7 @@ class _WardrobePageState extends State<WardrobePage> {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: categories.length,
-                separatorBuilder: (_, __) =>
+                separatorBuilder: (_, _) =>
                 const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   final category = categories[index];
@@ -167,10 +169,21 @@ class _WardrobePageState extends State<WardrobePage> {
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              Image.network(
+                              (kIsWeb || item.imagePath.startsWith('http'))
+                                  ? Image.network(
                                 item.imagePath,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
+                                errorBuilder: (_, _, _) =>
+                                const Icon(
+                                  Icons.checkroom,
+                                  size: 60,
+                                  color: brown,
+                                ),
+                              )
+                                  : Image.file(
+                                File(item.imagePath),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) =>
                                 const Icon(
                                   Icons.checkroom,
                                   size: 60,
