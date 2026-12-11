@@ -1,9 +1,8 @@
-// Clothes page Outfit Checkie
 
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'dart:typed_data';
-import '../models/clothing.dart';
+import '../services/api_service.dart';
 
 class AddClothesPage extends StatefulWidget {
   const AddClothesPage({super.key});
@@ -11,52 +10,85 @@ class AddClothesPage extends StatefulWidget {
   @override
   State<AddClothesPage> createState() => _AddClothesPageState();
 }
-
++
 class _AddClothesPageState extends State<AddClothesPage> {
   final TextEditingController nameController =
-  TextEditingController();
+      TextEditingController();
 
   final ImagePicker picker = ImagePicker();
 
   XFile? selectedImage;
   Uint8List? imageBytes;
-  String selectedCategory = 'Tops';
 
-  final List<String> categories = [
-    'Tops',
-    'Bottoms',
-    'Dresses',
-    'Jackets',
-    'Shoes',
-    'Bags',
-  ];
+  List<Map<String, dynamic>> categories = [];
+  int? selectedCategoryId;
+  bool isLoading = true;
+  bool isSaving = false;
 
-  final Map<String, int> categoryIds = {
-    'Tops': 1,
-    'Bottoms': 2,
-    'Dresses': 3,
-    'Jackets': 4,
-    'Shoes': 5,
-    'Bags': 6,
-  };
+  @override
+  void initState() {
+    super.initState();
+    loadCategories();
+  }
 
-  Future<void> pickImage(ImageSource source) async {
-    final image = await picker.pickImage(source: source);
+  // GET CATEGORY DARI DATABASE
+  Future<void> loadCategories() async {
+    try {
+      final result = await ApiService.getCategories();
 
-    if (image != null) {
-      final bytes = await image.readAsBytes();
       if (!mounted) return;
 
       setState(() {
-        selectedImage = image;
-        imageBytes = bytes;
+        categories = result;
+        if (categories.isNotEmpty) {
+          selectedCategoryId =
+              int.parse(categories.first['id'].toString());
+        }
+        isLoading = false;
       });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to load categories: $e')),
+      );
     }
   }
 
-  void saveClothes() {
+  // PILIH FOTO
+  Future<void> pickImage(ImageSource source) async {
+    try {
+      final image = await picker.pickImage(source: source);
+
+      if (image != null) {
+        final bytes = await image.readAsBytes();
+
+        if (!mounted) return;
+
+        setState(() {
+          selectedImage = image;
+          imageBytes = bytes;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to select image: $e')),
+      );
+    }
+  }
+
+  // SIMPAN PAKAIAN KE DATABASE
+  Future<void> saveClothes() async {
     if (nameController.text.trim().isEmpty ||
-        selectedImage == null) {
+        selectedImage == null ||
+        imageBytes == null ||
+        selectedCategoryId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please complete all fields'),
@@ -65,15 +97,49 @@ class _AddClothesPageState extends State<AddClothesPage> {
       return;
     }
 
-    final clothing = Clothing(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      name: nameController.text.trim(),
-      category: selectedCategory,
-      imagePath: selectedImage!.path,
-      categoryId: categoryIds[selectedCategory],
-    );
+    setState(() {
+      isSaving = true;
+    });
 
-    Navigator.pop(context, clothing);
+    try {
+      final selectedCategory = categories.firstWhere(
+        (item) =>
+            int.parse(item['id'].toString()) ==
+            selectedCategoryId,
+      );
+
+      final clothing = await ApiService.addClothes(
+        name: nameController.text.trim(),
+        categoryId: selectedCategoryId!,
+        categoryName: selectedCategory['name'].toString(),
+        imageBytes: imageBytes!.toList(),
+        fileName: selectedImage!.name,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Clothes added successfully!'),
+        ),
+      );
+
+      Navigator.pop(context, clothing);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to add clothes: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSaving = false;
+        });
+      }
+    }
   }
 
   @override
@@ -107,34 +173,39 @@ class _AddClothesPageState extends State<AddClothesPage> {
               ),
               child: imageBytes != null
                   ? ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Image.memory(
-                  imageBytes!,
-                  fit: BoxFit.cover,
-                ),
-              )
+                      borderRadius: BorderRadius.circular(20),
+                      child: Image.memory(
+                        imageBytes!,
+                        fit: BoxFit.cover,
+                      ),
+                    )
                   : const Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.checkroom,
-                    size: 70,
-                    color: brown,
-                  ),
-                  Text('Add Clothing Photo'),
-                ],
-              ),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.checkroom,
+                          size: 70,
+                          color: brown,
+                        ),
+                        Text('Add Clothing Photo'),
+                      ],
+                    ),
             ),
+
             const SizedBox(height: 16),
 
             ElevatedButton.icon(
-              onPressed: () => pickImage(ImageSource.camera),
+              onPressed: isSaving
+                  ? null
+                  : () => pickImage(ImageSource.camera),
               icon: const Icon(Icons.camera_alt),
               label: const Text('Take Photo'),
             ),
 
             ElevatedButton.icon(
-              onPressed: () => pickImage(ImageSource.gallery),
+              onPressed: isSaving
+                  ? null
+                  : () => pickImage(ImageSource.gallery),
               icon: const Icon(Icons.photo_library),
               label: const Text('Choose from Gallery'),
             ),
@@ -152,31 +223,40 @@ class _AddClothesPageState extends State<AddClothesPage> {
             ),
 
             const SizedBox(height: 20),
+
             const Text(
               'Select Category',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
+
             const SizedBox(height: 8),
 
-            DropdownButtonFormField<String>(
-              initialValue: selectedCategory,
-              decoration: InputDecoration(
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+            if (isLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (categories.isEmpty)
+              const Text('No categories available')
+            else
+              DropdownButtonFormField<int>(
+                initialValue: selectedCategoryId,
+                decoration: InputDecoration(
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
+                items: categories.map((category) {
+                  return DropdownMenuItem<int>(
+                    value: int.parse(category['id'].toString()),
+                    child: Text(category['name'].toString()),
+                  );
+                }).toList(),
+                onChanged: isSaving
+                    ? null
+                    : (value) {
+                        setState(() {
+                          selectedCategoryId = value;
+                        });
+                      },
               ),
-              items: categories.map((category) {
-                return DropdownMenuItem(
-                  value: category,
-                  child: Text(category),
-                );
-              }).toList(),
-              onChanged: (value) {
-                setState(() {
-                  selectedCategory = value!;
-                });
-              },
-            ),
 
             const SizedBox(height: 24),
 
@@ -186,8 +266,15 @@ class _AddClothesPageState extends State<AddClothesPage> {
                 foregroundColor: Colors.white,
                 minimumSize: const Size(double.infinity, 50),
               ),
-              onPressed: saveClothes,
-              child: const Text('Add to Wardrobe'),
+              onPressed:
+                  isSaving || isLoading || categories.isEmpty
+                      ? null
+                      : saveClothes,
+              child: isSaving
+                  ? const CircularProgressIndicator(
+                      color: Colors.white,
+                    )
+                  : const Text('Add to Wardrobe'),
             ),
           ],
         ),

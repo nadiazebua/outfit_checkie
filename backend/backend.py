@@ -1,11 +1,16 @@
+
 from flask import Flask, jsonify, request, send_from_directory
+from flask_cors import CORS
 import mysql.connector
 from werkzeug.utils import secure_filename
 import os
 
 app = Flask(__name__)
 
-# Folder untuk menyimpan foto pakaian.
+# Mengizinkan Flutter Web mengakses API Flask
+CORS(app)
+
+# Folder untuk menyimpan foto pakaian
 UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), "uploads")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
@@ -23,7 +28,10 @@ def get_connection():
 
 
 def allowed_file(filename):
-    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+    return (
+        "." in filename
+        and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+    )
 
 
 # ==================================
@@ -69,6 +77,7 @@ def get_clothes():
         JOIN categories ON clothes.category_id = categories.id
         ORDER BY clothes.created_at DESC
     """
+
     cursor.execute(sql)
     clothes = cursor.fetchall()
 
@@ -94,6 +103,7 @@ def get_clothes_detail(clothes_id):
         JOIN categories ON clothes.category_id = categories.id
         WHERE clothes.id = %s
     """
+
     cursor.execute(sql, (clothes_id,))
     clothes = cursor.fetchone()
 
@@ -126,9 +136,13 @@ def add_clothes():
         }), 400
 
     filename = secure_filename(image.filename)
-    # Nama file dibuat unik agar foto dengan nama sama tidak saling menimpa.
-    safe_name = str(os.urandom(8).hex()) + "_" + filename
-    image_path = os.path.join(app.config["UPLOAD_FOLDER"], safe_name)
+    safe_name = os.urandom(8).hex() + "_" + filename
+
+    image_path = os.path.join(
+        app.config["UPLOAD_FOLDER"],
+        safe_name
+    )
+
     image.save(image_path)
 
     db = get_connection()
@@ -138,10 +152,12 @@ def add_clothes():
         INSERT INTO clothes (name, category_id, image_path)
         VALUES (%s, %s, %s)
     """
+
     values = (name, category_id, safe_name)
 
     cursor.execute(sql, values)
     db.commit()
+
     new_id = cursor.lastrowid
 
     cursor.close()
@@ -166,24 +182,38 @@ def delete_clothes(clothes_id):
         "SELECT image_path FROM clothes WHERE id = %s",
         (clothes_id,)
     )
+
     clothes = cursor.fetchone()
 
     if clothes is None:
         cursor.close()
         db.close()
-        return jsonify({"message": "Clothes not found!"}), 404
 
-    cursor.execute("DELETE FROM clothes WHERE id = %s", (clothes_id,))
+        return jsonify({
+            "message": "Clothes not found!"
+        }), 404
+
+    cursor.execute(
+        "DELETE FROM clothes WHERE id = %s",
+        (clothes_id,)
+    )
+
     db.commit()
 
     cursor.close()
     db.close()
 
-    image_path = os.path.join(app.config["UPLOAD_FOLDER"], clothes["image_path"])
+    image_path = os.path.join(
+        app.config["UPLOAD_FOLDER"],
+        clothes["image_path"]
+    )
+
     if os.path.exists(image_path):
         os.remove(image_path)
 
-    return jsonify({"message": "Clothes deleted successfully!"})
+    return jsonify({
+        "message": "Clothes deleted successfully!"
+    })
 
 
 # ==================================
@@ -191,7 +221,10 @@ def delete_clothes(clothes_id):
 # ==================================
 @app.route("/uploads/<filename>", methods=["GET"])
 def get_image(filename):
-    return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+    return send_from_directory(
+        app.config["UPLOAD_FOLDER"],
+        filename
+    )
 
 
 # ==================================
@@ -213,12 +246,15 @@ def get_favorites():
         LEFT JOIN categories cat ON c.category_id = cat.id
         ORDER BY fo.created_at DESC, fo.id
     """
+
     cursor.execute(sql)
     rows = cursor.fetchall()
 
     favorites = {}
+
     for row in rows:
         favorite_id = row["id"]
+
         if favorite_id not in favorites:
             favorites[favorite_id] = {
                 "id": favorite_id,
@@ -254,8 +290,11 @@ def add_favorite():
         }), 400
 
     clothes_ids = data["clothes_ids"]
+
     if len(clothes_ids) == 0:
-        return jsonify({"message": "clothes_ids cannot be empty!"}), 400
+        return jsonify({
+            "message": "clothes_ids cannot be empty!"
+        }), 400
 
     name = data.get("name", "My Favorite Outfit")
 
@@ -266,12 +305,15 @@ def add_favorite():
         "INSERT INTO favorite_outfits (name) VALUES (%s)",
         (name,)
     )
+
     favorite_id = cursor.lastrowid
 
     sql = """
-        INSERT INTO favorite_outfit_items (favorite_outfit_id, clothes_id)
+        INSERT INTO favorite_outfit_items
+        (favorite_outfit_id, clothes_id)
         VALUES (%s, %s)
     """
+
     for clothes_id in clothes_ids:
         cursor.execute(sql, (favorite_id, clothes_id))
 
@@ -298,6 +340,7 @@ def delete_favorite(favorite_id):
         "DELETE FROM favorite_outfits WHERE id = %s",
         (favorite_id,)
     )
+
     db.commit()
     deleted = cursor.rowcount
 
@@ -305,13 +348,21 @@ def delete_favorite(favorite_id):
     db.close()
 
     if deleted == 0:
-        return jsonify({"message": "Favorite outfit not found!"}), 404
+        return jsonify({
+            "message": "Favorite outfit not found!"
+        }), 404
 
-    return jsonify({"message": "Favorite outfit deleted successfully!"})
+    return jsonify({
+        "message": "Favorite outfit deleted successfully!"
+    })
 
 
 # ==================================
 # RUN FLASK SERVER
 # ==================================
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5002, debug=True)
+    app.run(
+        host="0.0.0.0",
+        port=5002,
+        debug=True
+    )
