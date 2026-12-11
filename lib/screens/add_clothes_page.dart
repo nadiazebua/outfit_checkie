@@ -2,7 +2,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../models/clothing.dart';
 import '../services/api_service.dart';
 
 class AddClothesPage extends StatefulWidget {
@@ -11,7 +10,6 @@ class AddClothesPage extends StatefulWidget {
   @override
   State<AddClothesPage> createState() => _AddClothesPageState();
 }
-
 class _AddClothesPageState extends State<AddClothesPage> {
   final TextEditingController nameController =
       TextEditingController();

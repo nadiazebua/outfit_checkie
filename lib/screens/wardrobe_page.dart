@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import '../models/clothing.dart';
 import '../services/api_service.dart';
