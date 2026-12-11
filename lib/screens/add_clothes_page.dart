@@ -10,7 +10,6 @@ class AddClothesPage extends StatefulWidget {
   @override
   State<AddClothesPage> createState() => _AddClothesPageState();
 }
-+
 class _AddClothesPageState extends State<AddClothesPage> {
   final TextEditingController nameController =
       TextEditingController();
