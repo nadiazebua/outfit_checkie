@@ -1,9 +1,11 @@
 from flask import Flask, jsonify, request, send_from_directory
+from flask_cors import CORS
 import mysql.connector
 from werkzeug.utils import secure_filename
 import os
 
 app = Flask(__name__)
+CORS(app)
 
 # Folder untuk menyimpan foto pakaian.
 UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), "uploads")

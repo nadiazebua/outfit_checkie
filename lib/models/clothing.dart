@@ -10,4 +10,13 @@ class Clothing {
     required this.category,
     required this.imagePath,
   });
+
+  factory Clothing.fromJson(Map<String, dynamic> json) {
+    return Clothing(
+      id: json['id'].toString(),
+      name: json['name'] ?? '',
+      category: json['category'] ?? '',
+      imagePath: json['image_path'] ?? '',
+    );
+  }
 }
