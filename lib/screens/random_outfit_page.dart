@@ -32,7 +32,6 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
     fetchWardrobe();
   }
 
-  // 1. Mengambil data asli dari API (menggunakan ApiService.getClothes milik tim)
   Future<void> fetchWardrobe() async {
     setState(() {
       isLoading = true;
@@ -65,6 +64,7 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
         };
         isLoading = false;
       });
+      generateOutfit();
     } catch (e) {
       setState(() {
         isLoading = false;
@@ -73,7 +73,6 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
     }
   }
 
-  // 2. Mengacak outfit & menangani kategori kosong
   void generateOutfit() {
     List<String> missingCategories = [];
     if (wardrobe["Top"]!.isEmpty) missingCategories.add("Top");
@@ -102,7 +101,25 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
     });
   }
 
-  // 3. Menghubungkan Save to Favorite ke backend API (ApiService.addFavorite)
+  // Mengganti 1 kategori item saja saat kartunya diklik
+  void changeSingleItem(String category) {
+    final list = wardrobe[category]!;
+    if (list.length <= 1) return;
+
+    setState(() {
+      if (category == "Top" && selectedTop != null) {
+        int nextIndex = (list.indexOf(selectedTop!) + 1) % list.length;
+        selectedTop = list[nextIndex];
+      } else if (category == "Bottom" && selectedBottom != null) {
+        int nextIndex = (list.indexOf(selectedBottom!) + 1) % list.length;
+        selectedBottom = list[nextIndex];
+      } else if (category == "Shoes" && selectedShoe != null) {
+        int nextIndex = (list.indexOf(selectedShoe!) + 1) % list.length;
+        selectedShoe = list[nextIndex];
+      }
+    });
+  }
+
   Future<void> saveToFavorite() async {
     if (selectedTop == null ||
         selectedBottom == null ||
@@ -156,7 +173,6 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
     }
   }
 
-  // Widget kartu item pakaian dengan foto asli + fallback emoji
   Widget buildOutfitCard({
     required String categoryLabel,
     required String fallbackEmoji,
@@ -165,55 +181,90 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
     final imageUrl =
         item != null ? ApiService.getImageUrl(item.imagePath) : '';
 
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: ListTile(
-          leading: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: imageUrl.isNotEmpty
-                ? Image.network(
-                    imageUrl,
-                    width: 52,
-                    height: 52,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: 52,
-                        height: 52,
-                        color: const Color(0xFFF5F0EB),
-                        alignment: Alignment.center,
-                        child: Text(
-                          fallbackEmoji,
-                          style: const TextStyle(fontSize: 24),
+    return GestureDetector(
+      onTap: item != null ? () => changeSingleItem(categoryLabel) : null,
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFFEDE4DB),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 1.05,
+              child: Container(
+                color: const Color(0xFFE5E5E5),
+                child: imageUrl.isNotEmpty
+                    ? Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Center(
+                            child: Text(
+                              fallbackEmoji,
+                              style: const TextStyle(fontSize: 48),
+                            ),
+                          );
+                        },
+                      )
+                    : Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              fallbackEmoji,
+                              style: const TextStyle(fontSize: 44),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              "Belum dipilih",
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.brown.withOpacity(0.6),
+                              ),
+                            ),
+                          ],
                         ),
-                      );
-                    },
-                  )
-                : Container(
-                    width: 52,
-                    height: 52,
-                    color: const Color(0xFFF5F0EB),
-                    alignment: Alignment.center,
-                    child: Text(
-                      fallbackEmoji,
-                      style: const TextStyle(fontSize: 24),
+                      ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+              child: Column(
+                children: [
+                  Text(
+                    item != null ? item.name : "Pilih $categoryLabel",
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2D241E),
                     ),
                   ),
-          ),
-          title: Text(
-            categoryLabel,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF5D4037),
+                  const SizedBox(height: 3),
+                  Text(
+                    "$categoryLabel • Tap to swap",
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF6E5D52),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          subtitle: Text(
-            item != null ? item.name : "-",
-            style: const TextStyle(fontSize: 15),
-          ),
+          ],
         ),
       ),
     );
@@ -228,17 +279,21 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F0EB),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF8B6F5A),
+        backgroundColor: const Color(0xFFF5F0EB),
+        elevation: 0,
+        centerTitle: true,
         title: const Text(
           "Random Outfit Generator",
           style: TextStyle(
-            color: Colors.white,
+            color: Color(0xFF2D241E),
+            fontWeight: FontWeight.bold,
+            fontSize: 20,
           ),
         ),
         actions: [
           IconButton(
             onPressed: fetchWardrobe,
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: const Icon(Icons.refresh, color: Color(0xFF2D241E)),
             tooltip: "Refresh Data Pakaian",
           ),
         ],
@@ -275,31 +330,72 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
                   ),
                 )
               : SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 10),
-                      buildOutfitCard(
-                        categoryLabel: "Top",
-                        fallbackEmoji: "👕",
-                        item: selectedTop,
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          if (constraints.maxWidth > 600) {
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: buildOutfitCard(
+                                    categoryLabel: "Top",
+                                    fallbackEmoji: "👕",
+                                    item: selectedTop,
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: buildOutfitCard(
+                                    categoryLabel: "Bottom",
+                                    fallbackEmoji: "👖",
+                                    item: selectedBottom,
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: buildOutfitCard(
+                                    categoryLabel: "Shoes",
+                                    fallbackEmoji: "👟",
+                                    item: selectedShoe,
+                                  ),
+                                ),
+                              ],
+                            );
+                          } else {
+                            return Column(
+                              children: [
+                                buildOutfitCard(
+                                  categoryLabel: "Top",
+                                  fallbackEmoji: "👕",
+                                  item: selectedTop,
+                                ),
+                                const SizedBox(height: 14),
+                                buildOutfitCard(
+                                  categoryLabel: "Bottom",
+                                  fallbackEmoji: "👖",
+                                  item: selectedBottom,
+                                ),
+                                const SizedBox(height: 14),
+                                buildOutfitCard(
+                                  categoryLabel: "Shoes",
+                                  fallbackEmoji: "👟",
+                                  item: selectedShoe,
+                                ),
+                              ],
+                            );
+                          }
+                        },
                       ),
-                      const SizedBox(height: 10),
-                      buildOutfitCard(
-                        categoryLabel: "Bottom",
-                        fallbackEmoji: "👖",
-                        item: selectedBottom,
-                      ),
-                      const SizedBox(height: 10),
-                      buildOutfitCard(
-                        categoryLabel: "Shoes",
-                        fallbackEmoji: "👟",
-                        item: selectedShoe,
-                      ),
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 24),
                       SizedBox(
-                        width: double.infinity,
-                        height: 48,
+                        height: 50,
                         child: ElevatedButton.icon(
                           onPressed: generateOutfit,
                           icon: Icon(
@@ -309,34 +405,52 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
                             backgroundColor: const Color(0xFF8B6F5A),
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(25),
                             ),
+                            elevation: 0,
                           ),
                           label: Text(
                             hasGenerated
                                 ? "Regenerate Outfit"
                                 : "Generate Outfit",
-                            style: const TextStyle(fontSize: 16),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
                       SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton.icon(
+                        height: 50,
+                        child: OutlinedButton.icon(
                           onPressed: isSaving ? null : saveToFavorite,
-                          icon: const Icon(Icons.favorite_border),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFA1887F),
-                            foregroundColor: Colors.white,
+                          icon: isSaving
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Color(0xFF8B6F5A),
+                                  ),
+                                )
+                              : const Icon(Icons.favorite_border),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF8B6F5A),
+                            side: const BorderSide(
+                              color: Color(0xFF8B6F5A),
+                              width: 1.5,
+                            ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(25),
                             ),
                           ),
                           label: Text(
-                            isSaving ? "Menyimpan..." : "Save to Favorite",
-                            style: const TextStyle(fontSize: 16),
+                            isSaving ? "Saving..." : "Save to Favorite",
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
