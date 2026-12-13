@@ -1,5 +1,4 @@
 // Random Outfit Page Outfit Checkie
-// Random Outfit Page Outfit Checkie
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/clothing.dart';
@@ -33,7 +32,7 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
     fetchWardrobe();
   }
 
-  // 1. Mengambil data asli dari API dan mengelompokkan berdasarkan kategori
+  // 1. Mengambil data asli dari API (menggunakan ApiService.getClothes milik tim)
   Future<void> fetchWardrobe() async {
     setState(() {
       isLoading = true;
@@ -41,7 +40,7 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
     });
 
     try {
-      final List<Clothing> allClothes = await ApiService.getAllClothes();
+      final List<Clothing> allClothes = await ApiService.getClothes();
 
       final List<Clothing> tops = [];
       final List<Clothing> bottoms = [];
@@ -66,13 +65,12 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
         };
         isLoading = false;
       });
-        } catch (e) {
+    } catch (e) {
       setState(() {
         isLoading = false;
-        errorMessage = "Detail error: $e";
+        errorMessage = "Gagal memuat data pakaian: $e";
       });
     }
-
   }
 
   // 2. Mengacak outfit & menangani kategori kosong
@@ -104,7 +102,7 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
     });
   }
 
-  // 3. Menghubungkan Save to Favorite ke backend API
+  // 3. Menghubungkan Save to Favorite ke backend API (ApiService.addFavorite)
   Future<void> saveToFavorite() async {
     if (selectedTop == null ||
         selectedBottom == null ||
@@ -130,31 +128,23 @@ class _RandomOutfitPageState extends State<RandomOutfitPage> {
 
       final outfitName = "${selectedTop!.name} + ${selectedBottom!.name}";
 
-      final success = await ApiService.addFavoriteOutfit(
+      await ApiService.addFavorite(
         name: outfitName,
         clothesIds: clothesIds,
       );
 
       if (!mounted) return;
 
-      if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Outfit berhasil disimpan ke Favorite! ❤️"),
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Gagal menyimpan outfit ke Favorite."),
-          ),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Outfit berhasil disimpan ke Favorite! ❤️"),
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text("Terjadi kesalahan saat menyimpan: $e"),
+          content: Text("Gagal menyimpan outfit ke Favorite: $e"),
         ),
       );
     } finally {
