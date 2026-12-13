@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'screens/home_page.dart';
 import 'screens/wardrobe_page.dart';
 import 'screens/random_outfit_page.dart';
+import 'screens/profile_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -42,31 +43,34 @@ class _MainNavigationState extends State<MainNavigation> {
   static const Color brown = Color(0xFF8B654B);
   static const Color cream = Color(0xFFF8F1E9);
 
+  void changePage(int index) {
+    setState(() {
+      selectedIndex = index;
+    });
+  }
+
   late final List<Widget> pages = [
     HomePage(
       onWardrobe: () => changePage(1),
       onGenerate: () => changePage(2),
       onFavorites: () => changePage(3),
     ),
+
     const WardrobePage(),
+
     const RandomOutfitPage(),
+
     const SimplePage(
       title: 'Favorites',
       icon: Icons.favorite_border,
       message: 'Your favorite outfits will appear here.',
     ),
-    const SimplePage(
-      title: 'Profile',
-      icon: Icons.person_outline,
-      message: 'Your profile will appear here.',
+
+    ProfilePage(
+      onFavorites: () => changePage(3),
+      onWardrobe: () => changePage(1),
     ),
   ];
-
-  void changePage(int index) {
-    setState(() {
-      selectedIndex = index;
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +116,7 @@ class _MainNavigationState extends State<MainNavigation> {
   }
 }
 
-// Temporary page for Favorites and Profile
+// Temporary page for Favorites
 class SimplePage extends StatelessWidget {
   final String title;
   final IconData icon;
