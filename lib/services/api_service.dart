@@ -2,10 +2,12 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/clothing.dart';
-
+import 'package:flutter/foundation.dart';
 class ApiService {
   // Alamat backend Flask
-  static const String baseUrl = 'http://127.0.0.1:5002';
+  static const String baseUrl = kIsWeb
+      ? 'http://127.0.0.1:5002'
+      : 'http://10.0.2.2:5002';
 
   // =====================================
   // GET ALL CATEGORIES

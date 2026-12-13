@@ -141,7 +141,7 @@ class _HomePageState extends State<HomePage> {
 
                 // GREETING
                 const Text(
-                  'Hello, Fashion Lover! ✨',
+                  'Hello, Fashion Lover!',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,

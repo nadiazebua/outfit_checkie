@@ -5,6 +5,7 @@ import 'screens/home_page.dart';
 import 'screens/wardrobe_page.dart';
 import 'screens/random_outfit_page.dart';
 import 'screens/profile_page.dart';
+import 'screens/favorite_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -55,17 +56,9 @@ class _MainNavigationState extends State<MainNavigation> {
       onGenerate: () => changePage(2),
       onFavorites: () => changePage(3),
     ),
-
     const WardrobePage(),
-
     const RandomOutfitPage(),
-
-    const SimplePage(
-      title: 'Favorites',
-      icon: Icons.favorite_border,
-      message: 'Your favorite outfits will appear here.',
-    ),
-
+    const FavoritePage(),
     ProfilePage(
       onFavorites: () => changePage(3),
       onWardrobe: () => changePage(1),
@@ -111,54 +104,6 @@ class _MainNavigationState extends State<MainNavigation> {
             label: 'Profile',
           ),
         ],
-      ),
-    );
-  }
-}
-
-// Temporary page for Favorites
-class SimplePage extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final String message;
-
-  const SimplePage({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.message,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8F1E9),
-      appBar: AppBar(
-        title: Text(title),
-        backgroundColor: const Color(0xFFF8F1E9),
-        centerTitle: true,
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 75,
-              color: const Color(0xFF8B654B),
-            ),
-            const SizedBox(height: 15),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(message),
-          ],
-        ),
       ),
     );
   }
